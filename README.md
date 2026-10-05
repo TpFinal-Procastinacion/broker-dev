@@ -14,7 +14,7 @@ Requisito: Docker instalado y corriendo.
 ## 1. Levantar el broker
 
 ```bash
-cd cola-msj/broker
+cd cola-msj/broker-dev
 docker compose up -d
 docker compose ps          # debe decir "healthy"
 ```
@@ -23,7 +23,7 @@ Panel web: http://localhost:15672 (usuario/clave de `.env`, por defecto `guest` 
 
 ## 2. Variables de entorno de los módulos
 
-Cada módulo necesita un `.env` con (los valores RABBITMQ_* deben coincidir con `broker/.env`):
+Cada módulo necesita un `.env` con (los valores RABBITMQ_* deben coincidir con `broker-dev/.env`):
 
 ```
 RABBITMQ_HOST=localhost
@@ -77,5 +77,5 @@ docker exec rabbitmq rabbitmqctl list_queues name messages consumers
 ## Problemas comunes
 
 - **Connection refused**: el broker no está levantado o `RABBITMQ_HOST/PORT` no coinciden. Revisar `docker compose ps`.
-- **ACCESS_REFUSED**: usuario/clave distintos a `broker/.env`. Si los cambiás después de la primera vez: `docker compose down -v` y volver a levantar.
+- **ACCESS_REFUSED**: usuario/clave distintos a `broker-dev/.env`. Si los cambiás después de la primera vez: `docker compose down -v` y volver a levantar.
 - **PRECONDITION_FAILED al declarar una cola**: ya existe con otros argumentos. Borrarla desde el panel o con `docker compose down -v`.

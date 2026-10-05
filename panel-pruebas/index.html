@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de pruebas · Cola de mensajes</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c2128; --muted:#667085; --line:#e3e6eb;
+          --accent:#2563eb; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --code:#f0f2f5; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1318; --card:#171c23; --text:#e6e9ee; --muted:#8b95a5; --line:#262d37;
+            --accent:#6b9bff; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --code:#0c1016; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { padding:20px 16px 4px; max-width:1100px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 2px; }
+  header p { margin:0; color:var(--muted); font-size:14px; }
+  main { max-width:1100px; margin:0 auto; padding:12px 16px 40px; display:grid; gap:16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  h2 { font-size:15px; margin:0 0 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); font-size:14px; }
+  th { color:var(--muted); font-weight:500; }
+  td.n { font-variant-numeric:tabular-nums; }
+  button, select { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--text);
+                   border-radius:7px; padding:6px 12px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.small { padding:2px 8px; font-size:13px; }
+  textarea, pre { width:100%; background:var(--code); color:var(--text); border:1px solid var(--line);
+                  border-radius:7px; padding:10px; font:13px/1.5 ui-monospace,Menlo,Consolas,monospace; }
+  textarea { min-height:170px; resize:vertical; }
+  pre { margin:0; max-height:340px; overflow:auto; white-space:pre-wrap; word-break:break-word; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .grid2 { display:grid; gap:16px; grid-template-columns:1fr 1fr; }
+  @media (max-width:800px) { .grid2 { grid-template-columns:1fr; } }
+  .muted { color:var(--muted); font-size:13px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  #banner { display:none; background:var(--card); border:1px solid var(--bad); color:var(--bad);
+            border-radius:10px; padding:10px 14px; }
+  #result { min-height:20px; font-size:14px; margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Panel de pruebas · Cola de mensajes</h1>
+  <p>Publicá eventos a mano en RabbitMQ y mirá cómo los consume el Módulo de notificaciones.</p>
+</header>
+<main>
+  <div id="banner"></div>
+
+  <section>
+    <h2>Estado de las colas <span class="muted" id="updated"></span></h2>
+    <table>
+      <thead><tr><th>Cola</th><th>Listos</th><th>Sin ACK</th><th>Consumidores</th><th></th></tr></thead>
+      <tbody id="queues"></tbody>
+    </table>
+    <p class="muted" style="margin:10px 0 0">
+      <b>Listos</b>: esperando a ser consumidos. <b>Sin ACK</b>: entregados pero aún sin confirmar.
+      <b>Consumidores</b> en 0 = el Módulo de notificaciones no está corriendo (los mensajes se acumulan).
+    </p>
+  </section>
+
+  <div class="grid2">
+    <section>
+      <h2>Publicar un evento</h2>
+      <div class="row">
+        <select id="queue">
+          <option value="streak_broken">streak_broken</option>
+          <option value="challenge_ended">challenge_ended</option>
+          <option value="ranking_changed">ranking_changed</option>
+        </select>
+        <button id="template" class="small">Cargar ejemplo</button>
+        <button id="breakJson" class="small" title="Prueba el manejo de errores">Cargar JSON inválido</button>
+      </div>
+      <textarea id="payload" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="publish">Publicar</button>
+      </div>
+      <div id="result"></div>
+    </section>
+
+    <section>
+      <h2>Mensajes en la cola <button class="small" id="peekBtn">Ver</button></h2>
+      <pre id="peek">Elegí una cola arriba y apretá «Ver». Se muestran sin consumirlos (hasta 10).</pre>
+    </section>
+  </div>
+
+  <section>
+    <h2>
+      <span>Logs de un contenedor</span>
+      <span class="row" style="margin:0">
+        <select id="container"></select>
+        <label class="muted"><input type="checkbox" id="auto" checked> auto</label>
+        <button class="small" id="logsBtn">Actualizar</button>
+      </span>
+    </h2>
+    <pre id="logs">Elegí un contenedor (los módulos tienen que estar corriendo con docker).</pre>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const now = () => new Date().toISOString();
+const templates = {
+  streak_broken: () => ({ eventType:"streak_broken", userId:"usuario-1", groupId:"grupo-1", timestamp: now() }),
+  challenge_ended: () => ({ eventType:"challenge_ended", groupId:"grupo-1", challengeId:"desafio-1", timestamp: now() }),
+  ranking_changed: () => ({ eventType:"ranking_changed", groupId:"grupo-1",
+      previousRanking:[{userId:"usuario-1",rank:1},{userId:"usuario-2",rank:2}],
+      newRanking:[{userId:"usuario-2",rank:1},{userId:"usuario-1",rank:2}], timestamp: now() }),
+};
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error || res.statusText);
+  return data;
+}
+function banner(msg) { const b = $("banner"); b.style.display = msg ? "block" : "none"; b.textContent = msg || ""; }
+
+async function refreshQueues() {
+  try {
+    const qs = await api("/api/queues");
+    banner("");
+    const tbody = $("queues"); tbody.replaceChildren();
+    for (const q of qs) {
+      const tr = document.createElement("tr");
+      const cons = q.consumers > 0 ? `<span class="ok">${q.consumers}</span>` : `<span class="warn">0</span>`;
+      tr.innerHTML = `<td><b></b></td><td class="n">${q.ready}</td><td class="n">${q.unacked}</td><td class="n">${cons}</td><td></td>`;
+      tr.querySelector("b").textContent = q.name + (q.exists ? "" : " (aún no creada)");
+      const btn = document.createElement("button"); btn.className = "small"; btn.textContent = "Vaciar";
+      btn.onclick = async () => { if (confirm("¿Vaciar " + q.name + "?")) { await api("/api/purge", post({queue:q.name})); refreshQueues(); } };
+      tr.lastChild.appendChild(btn);
+      tbody.appendChild(tr);
+    }
+    $("updated").textContent = "actualizado " + new Date().toLocaleTimeString();
+  } catch (e) { banner(e.message); }
+}
+const post = body => ({ method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
+
+function loadTemplate() { $("payload").value = JSON.stringify(templates[$("queue").value](), null, 2); }
+$("queue").onchange = loadTemplate;
+$("template").onclick = loadTemplate;
+$("breakJson").onclick = () => { $("payload").value = "esto no es json"; };
+
+$("publish").onclick = async () => {
+  const r = $("result");
+  try {
+    const out = await api("/api/publish", post({ queue: $("queue").value, payload: $("payload").value }));
+    r.className = out.routed ? "ok" : "bad";
+    r.textContent = out.routed ? "Publicado en " + $("queue").value + "." : "El broker no pudo enrutar el mensaje.";
+    setTimeout(refreshQueues, 600);
+  } catch (e) { r.className = "bad"; r.textContent = e.message; }
+};
+
+$("peekBtn").onclick = async () => {
+  try {
+    const msgs = await api("/api/peek?queue=" + $("queue").value);
+    $("peek").textContent = msgs.length ? msgs.join("\n\n") : "(la cola está vacía)";
+  } catch (e) { $("peek").textContent = e.message; }
+};
+
+async function refreshContainers() {
+  try {
+    const names = await api("/api/containers"), sel = $("container"), cur = sel.value;
+    sel.replaceChildren(new Option("— elegir —", ""));
+    names.forEach(n => sel.add(new Option(n, n)));
+    sel.value = names.includes(cur) ? cur : (names.find(n => /notif|eventos/.test(n)) || "");
+  } catch (e) { /* docker no disponible */ }
+}
+async function refreshLogs() {
+  const name = $("container").value; if (!name) return;
+  try {
+    const out = await api("/api/logs?name=" + encodeURIComponent(name));
+    const pre = $("logs"), atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+    pre.textContent = out.logs || "(sin logs)";
+    if (atBottom) pre.scrollTop = pre.scrollHeight;
+  } catch (e) { $("logs").textContent = e.message; }
+}
+$("logsBtn").onclick = refreshLogs;
+$("container").onchange = refreshLogs;
+
+loadTemplate(); refreshQueues(); refreshContainers();
+setInterval(refreshQueues, 2000);
+setInterval(() => { if ($("auto").checked) refreshLogs(); }, 2000);
+setInterval(refreshContainers, 10000);
+</script>
+</body>
+</html>
