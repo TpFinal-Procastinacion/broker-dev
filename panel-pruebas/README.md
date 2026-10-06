@@ -1,43 +1,44 @@
-# Panel de pruebas
+# Panel de demostración
 
-Página local para probar la cola a mano: ver el estado de las colas, publicar eventos, ver mensajes
-y ver los logs de los módulos. Solo usa Python 3 (ya instalado), sin dependencias.
+Página local para ver y demostrar la cola de mensajes funcionando:
+
+- **Diagrama del flujo** Firestore → Módulo de eventos → RabbitMQ → Módulo de notificaciones → celular,
+  con contadores que se iluminan cuando pasa algo.
+- **Actividad en vivo**, leída de los logs reales de los dos módulos.
+- **Demo guiada**: botones que hacen cambios reales en Firestore (usuarios `demo-*`) y disparan los 7 eventos.
+- **Prueba de resiliencia**: apagar y encender el consumidor para mostrar que los mensajes esperan en la cola.
+- Publicación manual en cualquier cola, incluso con JSON inválido.
+
+Para la presentación, seguí el guion en [DEMO.md](DEMO.md).
+
+## Requisitos
+
+- Python 3 y `openssl` (vienen instalados). Sin dependencias extra.
+- Docker, con el broker y los dos módulos corriendo en contenedores llamados `eventos` y `notificaciones`.
+- El JSON de la service account de Firebase en esta carpeta o en `broker-dev/`
+  (o la ruta en `FIREBASE_CREDENTIALS`). Sin él, todo funciona menos la demo guiada.
+  El `.gitignore` de `broker-dev` evita que se suba a git.
 
 ## Uso
 
-1. Levantar el broker:
-   ```bash
-   cd cola-msj/broker-dev && docker compose up -d
-   ```
-2. (Opcional) Levantar los módulos para ver el consumo en vivo (cada uno con su `.env` real):
-   ```bash
-   cd cola-msj/Modulo-notificaciones
-   docker build -t notificaciones . && docker run -d --name notificaciones --env-file .env --network host notificaciones
+```bash
+python3 server.py
+```
 
-   cd ../Modulo-eventos
-   docker build -t mtn-eventos . && docker run -d --name eventos --env-file .env --network host mtn-eventos
-   ```
-3. Abrir el panel:
-   ```bash
-   cd cola-msj/panel-pruebas
-   python3 server.py
-   ```
-   y entrar a http://localhost:8080
-
-## Qué probar
-
-| Acción | Qué deberías ver |
-|---|---|
-| Publicar `streak_broken` con módulo de notificaciones corriendo | «Listos» sube y baja a 0; en los logs `FCM ... result=SKIPPED_NO_TOKEN` (usuario sin token) |
-| Publicar con el módulo apagado | «Listos» se acumula, «Consumidores» = 0; al encenderlo se vacía solo |
-| «Cargar JSON inválido» y publicar | El consumidor loguea `payload malformed` y el mensaje se descarta |
-| «Ver» mensajes con el módulo apagado | Muestra el JSON que quedó esperando |
-
-El nombre del contenedor lo elegís en el desplegable de logs (se listan los que corren con Docker).
+y abrir http://localhost:8080. Los comandos para levantar todo están en [DEMO.md](DEMO.md).
 
 ## Variables opcionales
 
-`RABBITMQ_API` (por defecto `http://localhost:15672`), `RABBITMQ_USER`, `RABBITMQ_PASS` (por defecto `guest`),
-`PANEL_PORT` (por defecto `8080`).
+| Variable | Por defecto |
+|---|---|
+| `PANEL_PORT` | `8080` |
+| `RABBITMQ_API` | `http://localhost:15672` |
+| `RABBITMQ_USER` / `RABBITMQ_PASS` | `guest` / `guest` |
+| `EVENTOS_CONTAINER` / `NOTIF_CONTAINER` | `eventos` / `notificaciones` |
+| `FIREBASE_CREDENTIALS` | se busca un JSON de service account en esta carpeta o en la anterior |
 
-El servidor escucha solo en `127.0.0.1`.
+## Seguridad
+
+- Escucha solo en `127.0.0.1`: nadie más en la red lo ve.
+- La demo guiada solo escribe en rutas fijas `users/demo-ana`, `users/demo-beto` y `groups/demo-grupo/...`.
+- Solo puede apagar o encender el contenedor del consumidor.

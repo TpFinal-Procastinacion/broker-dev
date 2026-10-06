@@ -3,188 +3,512 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panel de pruebas · Cola de mensajes</title>
+<title>Demo cola de mensajes</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --text:#1c2128; --muted:#667085; --line:#e3e6eb;
-          --accent:#2563eb; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --code:#f0f2f5; }
+  :root {
+    --bg:#f5f6f8; --card:#ffffff; --text:#1b1f24; --muted:#5f6b7a; --line:#e2e5ea; --soft:#f0f2f5;
+    --accent:#2563eb; --accent-soft:#e8efff;
+    --ok:#15803d; --ok-soft:#e7f6ec; --warn:#a15c07; --warn-soft:#fdf3e2; --bad:#b42318; --bad-soft:#fdecea;
+    --c-fs:#e37400; --c-ev:#7c3aed; --c-mq:#ff6600; --c-nt:#0d9488; --c-fcm:#2563eb;
+  }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0f1318; --card:#171c23; --text:#e6e9ee; --muted:#8b95a5; --line:#262d37;
-            --accent:#6b9bff; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --code:#0c1016; } }
+    :root:not([data-theme="light"]) {
+      --bg:#0e1116; --card:#161b22; --text:#e6e9ef; --muted:#8b96a5; --line:#262d36; --soft:#1c222b;
+      --accent:#6b9bff; --accent-soft:#1a2440;
+      --ok:#4ade80; --ok-soft:#12291b; --warn:#fbbf24; --warn-soft:#2d2410; --bad:#f87171; --bad-soft:#2d1414;
+      --c-fs:#ffa94d; --c-ev:#a78bfa; --c-mq:#ff8a3d; --c-nt:#2dd4bf; --c-fcm:#6b9bff;
+    }
+  }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text);
          font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  header { padding:20px 16px 4px; max-width:1100px; margin:0 auto; }
-  h1 { font-size:20px; margin:0 0 2px; }
-  header p { margin:0; color:var(--muted); font-size:14px; }
-  main { max-width:1100px; margin:0 auto; padding:12px 16px 40px; display:grid; gap:16px; }
-  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
-  h2 { font-size:15px; margin:0 0 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); font-size:14px; }
-  th { color:var(--muted); font-weight:500; }
-  td.n { font-variant-numeric:tabular-nums; }
-  button, select { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--text);
-                   border-radius:7px; padding:6px 12px; cursor:pointer; }
-  button:hover { border-color:var(--accent); }
+  .wrap { max-width:1240px; margin:0 auto; padding:0 16px; }
+  header { padding:22px 0 8px; display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:22px; margin:0; letter-spacing:-.01em; }
+  header p { margin:2px 0 0; color:var(--muted); }
+  h2 { font-size:15px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 12px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--text);
+           border-radius:8px; padding:6px 12px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
-  button.small { padding:2px 8px; font-size:13px; }
-  textarea, pre { width:100%; background:var(--code); color:var(--text); border:1px solid var(--line);
-                  border-radius:7px; padding:10px; font:13px/1.5 ui-monospace,Menlo,Consolas,monospace; }
-  textarea { min-height:170px; resize:vertical; }
-  pre { margin:0; max-height:340px; overflow:auto; white-space:pre-wrap; word-break:break-word; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
-  .grid2 { display:grid; gap:16px; grid-template-columns:1fr 1fr; }
-  @media (max-width:800px) { .grid2 { grid-template-columns:1fr; } }
+  button.small { padding:3px 9px; font-size:13px; }
+  input, select, textarea { font:inherit; color:var(--text); background:var(--soft); border:1px solid var(--line);
+                            border-radius:8px; padding:6px 10px; }
+  textarea { width:100%; min-height:140px; font:13px/1.5 ui-monospace,Menlo,Consolas,monospace; resize:vertical; }
+  pre { margin:0; background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:10px;
+        max-height:320px; overflow:auto; white-space:pre-wrap; word-break:break-word;
+        font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace; }
   .muted { color:var(--muted); font-size:13px; }
-  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
-  #banner { display:none; background:var(--card); border:1px solid var(--bad); color:var(--bad);
-            border-radius:10px; padding:10px 14px; }
-  #result { min-height:20px; font-size:14px; margin-top:8px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+
+  /* ── Pipeline ── */
+  .pipeline { display:grid; grid-template-columns:repeat(9, auto); align-items:stretch; gap:0; margin:12px 0 16px; }
+  .node { background:var(--card); border:1px solid var(--line); border-top:4px solid var(--c); border-radius:12px;
+          padding:12px 14px; min-width:0; transition:box-shadow .25s, transform .25s; }
+  .node.flash { box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent); transform:translateY(-2px); }
+  .node .lbl { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .node .name { font-weight:600; margin:2px 0 6px; display:flex; align-items:center; gap:6px; }
+  .node .num { font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .node .cap { font-size:12.5px; color:var(--muted); }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--muted); flex:none; }
+  .dot.on { background:var(--ok); } .dot.off { background:var(--bad); }
+  .arrow { display:flex; align-items:center; justify-content:center; padding:0 6px; color:var(--muted); }
+  .arrow svg { width:30px; height:16px; }
+  .arrow.flash { color:var(--accent); }
+  @media (max-width:1000px) {
+    .pipeline { grid-template-columns:1fr; }
+    .arrow { padding:4px 0; } .arrow svg { transform:rotate(90deg); }
+  }
+
+  .grid { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:16px; }
+  @media (max-width:1000px) { .grid { grid-template-columns:1fr; } }
+  .stack { display:grid; gap:16px; align-content:start; }
+
+  /* ── Demo guiada ── */
+  .steps { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:8px; }
+  .step { display:grid; grid-template-columns:28px 1fr auto; gap:10px; align-items:start;
+          padding:10px; border:1px solid var(--line); border-radius:10px; }
+  .step .n { width:26px; height:26px; border-radius:50%; background:var(--soft); display:grid; place-items:center;
+             font-size:13px; font-weight:600; }
+  .step.done .n { background:var(--ok); color:#fff; }
+  .step.running .n { background:var(--accent); color:#fff; }
+  .step .t { font-weight:600; }
+  .step .e { font-size:13px; color:var(--muted); }
+  .step .ev { font:12px ui-monospace,Menlo,Consolas,monospace; background:var(--soft); padding:1px 5px; border-radius:4px; }
+
+  /* ── Actividad ── */
+  .feed { list-style:none; margin:0; padding:0; max-height:520px; overflow:auto; }
+  .item { display:grid; grid-template-columns:62px 1fr; gap:10px; padding:9px 2px; border-bottom:1px solid var(--line); }
+  .item:first-child { animation:pop .5s ease; }
+  @keyframes pop { from { background:var(--accent-soft); } to { background:transparent; } }
+  .item .time { font:12px ui-monospace,Menlo,Consolas,monospace; color:var(--muted); padding-top:2px; }
+  .item .head { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .item .desc { font-size:13px; color:var(--muted); }
+  .badge { font-size:11.5px; font-weight:600; padding:1px 7px; border-radius:999px; white-space:nowrap; }
+  .b-fs { color:var(--c-fs); background:color-mix(in srgb, var(--c-fs) 14%, transparent); }
+  .b-ev { color:var(--c-ev); background:color-mix(in srgb, var(--c-ev) 14%, transparent); }
+  .b-mq { color:var(--c-mq); background:color-mix(in srgb, var(--c-mq) 14%, transparent); }
+  .b-ok { color:var(--ok); background:var(--ok-soft); }
+  .b-warn { color:var(--warn); background:var(--warn-soft); }
+  .b-bad { color:var(--bad); background:var(--bad-soft); }
+  .empty { color:var(--muted); font-size:14px; padding:24px 4px; text-align:center; }
+
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); font-size:13.5px; }
+  th { color:var(--muted); font-weight:500; font-size:12.5px; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  td code { font-size:12.5px; }
+  .tbl-wrap { overflow-x:auto; }
+
+  .res { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .pill { display:inline-flex; gap:6px; align-items:center; font-weight:600; }
+  #banner { display:none; margin:10px 0; padding:10px 14px; border-radius:10px; background:var(--bad-soft); color:var(--bad); }
+  details summary { cursor:pointer; font-weight:600; }
+  details[open] summary { margin-bottom:10px; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  footer { color:var(--muted); font-size:12.5px; padding:20px 0 30px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>Panel de pruebas · Cola de mensajes</h1>
-  <p>Publicá eventos a mano en RabbitMQ y mirá cómo los consume el Módulo de notificaciones.</p>
-</header>
-<main>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Cola de mensajes con RabbitMQ: demostración en vivo</h1>
+      <p>App Anti-Procrastinación · Módulo de eventos (productor) → RabbitMQ → Módulo de notificaciones (consumidor)</p>
+    </div>
+    <div class="row">
+      <span class="muted" id="since"></span>
+      <button id="reset" title="Pone en cero los contadores y limpia la actividad">Poner contadores en cero</button>
+    </div>
+  </header>
+
   <div id="banner"></div>
 
-  <section>
-    <h2>Estado de las colas <span class="muted" id="updated"></span></h2>
-    <table>
-      <thead><tr><th>Cola</th><th>Listos</th><th>Sin ACK</th><th>Consumidores</th><th></th></tr></thead>
-      <tbody id="queues"></tbody>
-    </table>
-    <p class="muted" style="margin:10px 0 0">
-      <b>Listos</b>: esperando a ser consumidos. <b>Sin ACK</b>: entregados pero aún sin confirmar.
-      <b>Consumidores</b> en 0 = el Módulo de notificaciones no está corriendo (los mensajes se acumulan).
-    </p>
-  </section>
-
-  <div class="grid2">
-    <section>
-      <h2>Publicar un evento</h2>
-      <div class="row">
-        <select id="queue">
-          <option value="streak_broken">streak_broken</option>
-          <option value="challenge_ended">challenge_ended</option>
-          <option value="ranking_changed">ranking_changed</option>
-        </select>
-        <button id="template" class="small">Cargar ejemplo</button>
-        <button id="breakJson" class="small" title="Prueba el manejo de errores">Cargar JSON inválido</button>
-      </div>
-      <textarea id="payload" spellcheck="false"></textarea>
-      <div class="row" style="margin-top:10px">
-        <button class="primary" id="publish">Publicar</button>
-      </div>
-      <div id="result"></div>
-    </section>
-
-    <section>
-      <h2>Mensajes en la cola <button class="small" id="peekBtn">Ver</button></h2>
-      <pre id="peek">Elegí una cola arriba y apretá «Ver». Se muestran sin consumirlos (hasta 10).</pre>
-    </section>
+  <!-- Flujo -->
+  <div class="pipeline" aria-label="Flujo de un evento">
+    <div class="node" style="--c:var(--c-fs)" id="n-fs">
+      <div class="lbl">1 · Fuente</div>
+      <div class="name"><span class="dot" id="d-fs"></span>Firestore</div>
+      <div class="num" id="c-fs">0</div><div class="cap">cambios detectados</div>
+    </div>
+    <div class="arrow" id="a1"><svg viewBox="0 0 30 16"><path d="M0 8h26M20 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+    <div class="node" style="--c:var(--c-ev)" id="n-ev">
+      <div class="lbl">2 · Productor</div>
+      <div class="name"><span class="dot" id="d-ev"></span>Módulo de eventos</div>
+      <div class="num" id="c-ev">0</div><div class="cap">eventos publicados</div>
+    </div>
+    <div class="arrow" id="a2"><svg viewBox="0 0 30 16"><path d="M0 8h26M20 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+    <div class="node" style="--c:var(--c-mq)" id="n-mq">
+      <div class="lbl">3 · Broker</div>
+      <div class="name"><span class="dot" id="d-mq"></span>RabbitMQ</div>
+      <div class="num" id="c-mq">0</div><div class="cap">esperando en la cola · <span id="c-mq-in">0</span> recibidos</div>
+    </div>
+    <div class="arrow" id="a3"><svg viewBox="0 0 30 16"><path d="M0 8h26M20 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+    <div class="node" style="--c:var(--c-nt)" id="n-nt">
+      <div class="lbl">4 · Consumidor</div>
+      <div class="name"><span class="dot" id="d-nt"></span>Módulo de notificaciones</div>
+      <div class="num" id="c-nt">0</div><div class="cap">procesados y confirmados (ACK)</div>
+    </div>
+    <div class="arrow" id="a4"><svg viewBox="0 0 30 16"><path d="M0 8h26M20 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+    <div class="node" style="--c:var(--c-fcm)" id="n-fcm">
+      <div class="lbl">5 · Destino</div>
+      <div class="name">📱 Celular (FCM)</div>
+      <div class="num" id="c-fcm">0</div><div class="cap">notificaciones enviadas</div>
+    </div>
   </div>
 
-  <section>
-    <h2>
-      <span>Logs de un contenedor</span>
-      <span class="row" style="margin:0">
-        <select id="container"></select>
-        <label class="muted"><input type="checkbox" id="auto" checked> auto</label>
-        <button class="small" id="logsBtn">Actualizar</button>
-      </span>
-    </h2>
-    <pre id="logs">Elegí un contenedor (los módulos tienen que estar corriendo con docker).</pre>
-  </section>
-</main>
+  <div class="grid">
+    <div class="stack">
+      <!-- Demo guiada -->
+      <section>
+        <h2>Demo guiada</h2>
+        <p class="sub">Cada paso hace un cambio <b>real</b> en Firestore con usuarios de demo (Ana y Beto). El sistema lo detecta solo,
+          lo pasa por la cola y notifica. Ejecutalos en orden y mirá la actividad a la derecha.</p>
+        <label class="muted" for="token">Token FCM de tu celular (opcional: si lo cargás, las notificaciones te llegan de verdad)</label>
+        <div class="row" style="margin-top:6px">
+          <input id="token" placeholder="pegá acá el fcmToken de la app" style="flex:1; min-width:200px" autocomplete="off">
+        </div>
+        <ol class="steps" id="steps"></ol>
+        <p class="muted" id="fs-note" style="margin:10px 0 0"></p>
+      </section>
+
+      <!-- Resiliencia -->
+      <section>
+        <h2>Prueba de resiliencia</h2>
+        <p class="sub">Si el consumidor se cae, los mensajes no se pierden: esperan en RabbitMQ y se procesan cuando vuelve.</p>
+        <div class="res">
+          <span class="pill"><span class="dot" id="d-res"></span><span id="res-state">…</span></span>
+          <button id="stop">Apagar consumidor</button>
+          <button id="start">Encender consumidor</button>
+        </div>
+        <p class="muted" style="margin:10px 0 0">Probalo así: 1) Apagar consumidor · 2) Ejecutar 2 o 3 pasos de la demo o publicar a mano
+          (el contador de RabbitMQ sube) · 3) Encender consumidor (baja a 0 y aparecen todos en la actividad).</p>
+      </section>
+
+      <!-- Publicar a mano -->
+      <section>
+        <details>
+          <summary>Publicar un mensaje a mano en una cola</summary>
+          <div class="row" style="margin-bottom:8px">
+            <select id="queue"></select>
+            <button class="small" id="tpl">Cargar ejemplo</button>
+            <button class="small" id="bad">Cargar JSON inválido</button>
+          </div>
+          <textarea id="payload" spellcheck="false"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="primary" id="publish">Publicar</button>
+            <button class="small" id="peekBtn">Ver mensajes en la cola</button>
+            <span id="pubres" class="muted"></span>
+          </div>
+          <pre id="peek" style="margin-top:8px; display:none"></pre>
+        </details>
+      </section>
+    </div>
+
+    <div class="stack">
+      <!-- Actividad -->
+      <section>
+        <div class="row" style="justify-content:space-between">
+          <h2>Actividad en vivo</h2>
+          <span class="muted">lo más nuevo arriba · se actualiza cada 2 s</span>
+        </div>
+        <p class="sub">Leída de los logs reales de los dos módulos.</p>
+        <ul class="feed" id="feed"></ul>
+      </section>
+
+      <!-- Colas -->
+      <section>
+        <h2>Colas en RabbitMQ</h2>
+        <p class="sub">Contadores desde que pusiste en cero. RabbitMQ actualiza sus estadísticas cada ~5 s.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Cola</th><th class="n">Publicados</th><th class="n">Confirmados (ACK)</th>
+              <th class="n">Esperando</th><th class="n">Consumidores</th></tr></thead>
+            <tbody id="queues"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <details>
+          <summary>Logs crudos de los contenedores</summary>
+          <div class="row" style="margin-bottom:8px">
+            <select id="logsel"><option value="notificaciones">notificaciones</option><option value="eventos">eventos</option></select>
+            <button class="small" id="logsBtn">Actualizar</button>
+          </div>
+          <pre id="logs">—</pre>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <footer>Panel local (solo accesible desde esta computadora). Los usuarios de demo usan IDs <code>demo-*</code>; el paso «Limpiar» los borra de Firestore.</footer>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
-const now = () => new Date().toISOString();
-const templates = {
-  streak_broken: () => ({ eventType:"streak_broken", userId:"usuario-1", groupId:"grupo-1", timestamp: now() }),
-  challenge_ended: () => ({ eventType:"challenge_ended", groupId:"grupo-1", challengeId:"desafio-1", timestamp: now() }),
-  ranking_changed: () => ({ eventType:"ranking_changed", groupId:"grupo-1",
-      previousRanking:[{userId:"usuario-1",rank:1},{userId:"usuario-2",rank:2}],
-      newRanking:[{userId:"usuario-2",rank:1},{userId:"usuario-1",rank:2}], timestamp: now() }),
-};
-
+const nowIso = () => new Date().toISOString();
+const post = body => ({ method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
 async function api(path, opts) {
   const res = await fetch(path, opts);
   const data = await res.json();
-  if (!res.ok || data.error) throw new Error(data.error || res.statusText);
+  if (!res.ok || (data && data.error)) throw new Error(data.error || res.statusText);
   return data;
 }
 function banner(msg) { const b = $("banner"); b.style.display = msg ? "block" : "none"; b.textContent = msg || ""; }
 
+const NAMES = {
+  streak_broken:"Racha rota", streak_milestone:"Hito de racha", member_joined:"Nuevo miembro",
+  challenge_started:"Desafío iniciado", challenge_ended:"Desafío terminado", ranking_changed:"Cambio de ranking",
+  streak_at_risk:"Racha en riesgo",
+};
+const nameOf = e => NAMES[e] || e || "evento";
+
+// ── Estado base para "poner en cero" ─────────────────────────────────────────
+// Se guarda en el navegador para que recargar la página no borre la demo en curso.
+const STORE = "panel-cola-baseline";
+let baseline = null;
+let lastQueues = [];
+try { baseline = JSON.parse(localStorage.getItem(STORE)); } catch (e) { baseline = null; }
+const hashSince = new URLSearchParams(location.hash.slice(1)).get("since");
+if (hashSince) baseline = { since: hashSince, published:{}, acked:{} };
+function showSince() { $("since").textContent = "contando desde las " + new Date(baseline.since).toLocaleTimeString(); }
+function resetBaseline() {
+  baseline = { since: nowIso(), published:{}, acked:{} };
+  for (const q of lastQueues) { baseline.published[q.name] = q.published; baseline.acked[q.name] = q.acked; }
+  try { localStorage.setItem(STORE, JSON.stringify(baseline)); } catch (e) { /* sin almacenamiento */ }
+  manual = []; feedKey = ""; $("feed").replaceChildren(); renderEmptyFeed(); showSince();
+}
+$("reset").onclick = resetBaseline;
+
+// ── Contadores con animación ────────────────────────────────────────────────
+const prev = {};
+function setCount(id, value, nodeId, arrowId) {
+  const el = $(id);
+  if (prev[id] !== undefined && value > prev[id]) {
+    for (const x of [nodeId, arrowId]) {
+      if (!x) continue;
+      const n = $(x); n.classList.remove("flash"); void n.offsetWidth; n.classList.add("flash");
+      setTimeout(() => n.classList.remove("flash"), 900);
+    }
+  }
+  prev[id] = value; el.textContent = value;
+}
+function setDot(id, on) { const d = $(id); d.className = "dot " + (on === undefined ? "" : on ? "on" : "off"); }
+
+// ── Estado general ──────────────────────────────────────────────────────────
+let status = {};
+async function refreshStatus() {
+  try {
+    status = await api("/api/status");
+    setDot("d-mq", status.broker); setDot("d-ev", status.eventos); setDot("d-nt", status.notificaciones);
+    setDot("d-fs", status.firestore); setDot("d-res", status.notificaciones);
+    $("res-state").textContent = status.notificaciones ? "Consumidor encendido" : "Consumidor apagado";
+    $("stop").disabled = !status.notificaciones; $("start").disabled = status.notificaciones;
+    $("fs-note").textContent = status.firestore
+      ? "Conectado al proyecto de Firebase «" + status.project + "»."
+      : "Sin credenciales de Firebase: la demo guiada no puede escribir en Firestore.";
+    const down = [];
+    if (!status.broker) down.push("RabbitMQ (docker compose up -d en broker-dev)");
+    if (!status.eventos) down.push("el contenedor «eventos»");
+    if (!status.notificaciones) down.push("el contenedor «notificaciones» (apagado)");
+    banner(down.length && !(down.length === 1 && !status.notificaciones) ? "No está corriendo: " + down.join(", ") : "");
+  } catch (e) { banner("El panel no responde: " + e.message); }
+}
+
+// ── Colas ───────────────────────────────────────────────────────────────────
 async function refreshQueues() {
   try {
     const qs = await api("/api/queues");
-    banner("");
+    if (!lastQueues.length) {
+      lastQueues = qs;
+      if (!baseline) resetBaseline();
+      for (const q of qs) {  // colas sin línea base (p. ej. desde #since=): contar desde ahora
+        baseline.published[q.name] ??= q.published; baseline.acked[q.name] ??= q.acked;
+      }
+      showSince();
+    }
+    lastQueues = qs;
+    let waiting = 0, received = 0, acked = 0;
     const tbody = $("queues"); tbody.replaceChildren();
     for (const q of qs) {
+      const pub = Math.max(0, q.published - (baseline.published[q.name] ?? q.published));
+      const ack = Math.max(0, q.acked - (baseline.acked[q.name] ?? q.acked));
+      const wait = q.ready + q.unacked;
+      waiting += wait; received += pub; acked += ack;
       const tr = document.createElement("tr");
-      const cons = q.consumers > 0 ? `<span class="ok">${q.consumers}</span>` : `<span class="warn">0</span>`;
-      tr.innerHTML = `<td><b></b></td><td class="n">${q.ready}</td><td class="n">${q.unacked}</td><td class="n">${cons}</td><td></td>`;
-      tr.querySelector("b").textContent = q.name + (q.exists ? "" : " (aún no creada)");
-      const btn = document.createElement("button"); btn.className = "small"; btn.textContent = "Vaciar";
-      btn.onclick = async () => { if (confirm("¿Vaciar " + q.name + "?")) { await api("/api/purge", post({queue:q.name})); refreshQueues(); } };
-      tr.lastChild.appendChild(btn);
+      tr.innerHTML = `<td><code></code><div class="muted"></div></td><td class="n">${pub}</td><td class="n">${ack}</td>
+        <td class="n ${wait ? "bad" : ""}">${wait}</td><td class="n ${q.consumers ? "ok" : "bad"}">${q.consumers}</td>`;
+      tr.querySelector("code").textContent = q.name;
+      tr.querySelector(".muted").textContent = nameOf(q.name);
       tbody.appendChild(tr);
     }
-    $("updated").textContent = "actualizado " + new Date().toLocaleTimeString();
-  } catch (e) { banner(e.message); }
+    setCount("c-mq", waiting, "n-mq", null);
+    setCount("c-mq-in", received, "n-mq", "a2");
+    setCount("c-nt", acked, "n-nt", "a3");
+  } catch (e) { /* el banner de estado ya avisa */ }
 }
-const post = body => ({ method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
 
-function loadTemplate() { $("payload").value = JSON.stringify(templates[$("queue").value](), null, 2); }
-$("queue").onchange = loadTemplate;
-$("template").onclick = loadTemplate;
-$("breakJson").onclick = () => { $("payload").value = "esto no es json"; };
+// ── Actividad ───────────────────────────────────────────────────────────────
+var feedKey = "", manual = [];
+function renderEmptyFeed() {
+  if ($("feed").children.length) return;
+  const li = document.createElement("li"); li.className = "empty";
+  li.textContent = "Todavía no pasó nada. Ejecutá el paso 1 de la demo guiada.";
+  $("feed").appendChild(li);
+}
+function describe(it) {
+  const f = it.fields || {};
+  const who = f.userId ? "usuario " + f.userId : "";
+  const grp = f.groupId && f.groupId !== "null" ? "grupo " + f.groupId : "";
+  const ctx = [who, grp].filter(Boolean).join(" · ");
+  if (it.kind === "detectado") return { badges:[["b-fs","Firestore"],["b-ev","Detectado"]], title:nameOf(it.event),
+      desc:"El módulo de eventos vio el cambio en Firestore" + (ctx ? " (" + ctx + ")" : "") };
+  if (it.kind === "publicado") return { badges:[["b-ev","Productor"],["b-mq","Publicado en cola"]], title:nameOf(it.event),
+      desc:"Mensaje JSON enviado a la cola «" + it.event + "»" + (ctx ? " · " + ctx : "") };
+  if (it.kind === "manual") return { badges:[["b-mq","Publicado a mano"]], title:nameOf(it.event),
+      desc:"Mensaje enviado desde este panel a la cola «" + it.event + "»" };
+  if (it.kind === "procesado") {
+    const map = {
+      SENT:["b-ok","Notificación enviada","Push entregado a FCM para " + who],
+      SKIPPED_NO_TOKEN:["b-warn","Procesado · sin celular","Consumido y confirmado (ACK). " + who + " no tiene fcmToken, no hay a quién enviarle"],
+      SKIPPED_INVALID_TOKEN:["b-warn","Procesado · token inválido","Consumido y confirmado (ACK). FCM rechazó el token de " + who],
+      NO_RECIPIENTS:["b-warn","Procesado · sin destinatarios","Consumido y confirmado (ACK), no había a quién notificar"],
+    }[it.result] || ["b-ok", it.result, ctx];
+    return { badges:[["b-mq","Consumidor"],[map[0],map[1]]], title:nameOf(it.event), desc:map[2] + (grp && it.result !== "NO_RECIPIENTS" ? " · " + grp : "") };
+  }
+  if (it.kind === "rechazado") return { badges:[["b-mq","Consumidor"],["b-bad","Rechazado"]], title:nameOf(it.event),
+      desc:"Mensaje descartado sin reintentar (NACK): " + it.text };
+  return { badges:[["b-bad","Error"]], title:nameOf(it.event), desc:it.text || "" };
+}
+async function refreshActivity() {
+  try {
+    const items = (await api("/api/activity?since=" + encodeURIComponent(baseline.since)))
+      .concat(manual.filter(m => m.ts >= baseline.since))
+      .sort((a, b) => a.ts < b.ts ? -1 : 1);
+    const key = items.length + "|" + (items.length ? items[items.length - 1].ts : "");
+    let detected = 0, published = 0, sent = 0;
+    for (const it of items) {
+      if (it.kind === "detectado") detected++;
+      if (it.kind === "publicado") published++;
+      if (it.kind === "procesado" && it.result === "SENT") sent++;
+    }
+    setCount("c-fs", detected, "n-fs", null);
+    setCount("c-ev", published, "n-ev", "a1");
+    setCount("c-fcm", sent, "n-fcm", "a4");
+    if (key === feedKey) return;
+    feedKey = key;
+    const feed = $("feed"); feed.replaceChildren();
+    for (const it of items.slice().reverse()) {
+      const d = describe(it);
+      const li = document.createElement("li"); li.className = "item";
+      const t = document.createElement("div"); t.className = "time";
+      t.textContent = new Date(it.ts).toLocaleTimeString();
+      const body = document.createElement("div");
+      const head = document.createElement("div"); head.className = "head";
+      for (const [cls, txt] of d.badges) { const b = document.createElement("span"); b.className = "badge " + cls; b.textContent = txt; head.appendChild(b); }
+      const title = document.createElement("b"); title.textContent = d.title; head.appendChild(title);
+      const desc = document.createElement("div"); desc.className = "desc"; desc.textContent = d.desc;
+      body.append(head, desc); li.append(t, body); feed.appendChild(li);
+    }
+    renderEmptyFeed();
+  } catch (e) { /* idem */ }
+}
 
+// ── Demo guiada ─────────────────────────────────────────────────────────────
+const STEPS = [
+  ["preparar", "Preparar datos de demo", "Crea a Ana (racha 6) y Beto (racha 3) y el «Grupo demo» con Ana como miembro.", ""],
+  ["unirse", "Beto se une al grupo", "Se crea su documento de miembro.", "member_joined → avisa a Ana"],
+  ["desafio", "Empieza un desafío", "Se crea un desafío con status «active».", "challenge_started → avisa a Ana y Beto"],
+  ["hito", "Ana llega a 7 días de racha", "streakDays de Ana pasa de 6 a 7.", "streak_milestone → felicita a Ana"],
+  ["ranking", "Beto pasa a Ana en el ranking", "Beto queda 1.º y Ana 2.ª (en una sola escritura).", "ranking_changed → avisa a Ana"],
+  ["racha_rota", "Ana rompe su racha", "streakDays de Ana baja de 7 a 2.", "streak_broken → avisa a Ana"],
+  ["fin_desafio", "Termina el desafío (gana Beto)", "status pasa a «closed» con winner = Beto.", "challenge_ended → felicita a Beto"],
+  ["riesgo", "Racha en riesgo", "En producción lo publica un chequeo a las 20 h; acá se publica directo en la cola.", "streak_at_risk → avisa a Ana"],
+  ["limpiar", "Limpiar datos de demo", "Borra de Firestore todo lo que creó la demo.", ""],
+];
+function renderSteps() {
+  const ol = $("steps");
+  STEPS.forEach(([id, title, what, ev], i) => {
+    const li = document.createElement("li"); li.className = "step"; li.id = "s-" + id;
+    li.innerHTML = `<div class="n">${i + 1}</div><div><div class="t"></div><div class="e"></div></div><button class="small">Ejecutar</button>`;
+    li.querySelector(".t").textContent = title;
+    const e = li.querySelector(".e"); e.textContent = what;
+    if (ev) { const s = document.createElement("div"); s.style.marginTop = "3px"; const c = document.createElement("span"); c.className = "ev"; c.textContent = ev; s.appendChild(c); e.appendChild(s); }
+    li.querySelector("button").onclick = () => runStep(id, li);
+    ol.appendChild(li);
+  });
+}
+async function runStep(id, li) {
+  const btn = li.querySelector("button");
+  btn.disabled = true; li.className = "step running";
+  try {
+    await api("/api/demo", post({ step:id, token: $("token").value }));
+    li.className = "step done";
+    if (id === "riesgo") manual.push({ ts: nowIso(), kind:"manual", event:"streak_at_risk" });
+    if (id === "preparar") document.querySelectorAll(".step").forEach(s => { if (s !== li) s.className = "step"; });
+  } catch (e) { li.className = "step"; banner("Paso «" + id + "»: " + e.message); }
+  btn.disabled = false;
+  setTimeout(refreshActivity, 800);
+}
+
+// ── Resiliencia ─────────────────────────────────────────────────────────────
+async function consumer(action) {
+  $("stop").disabled = $("start").disabled = true;
+  $("res-state").textContent = action === "stop" ? "Apagando…" : "Encendiendo…";
+  try { await api("/api/consumer", post({ action })); } catch (e) { banner(e.message); }
+  refreshStatus();
+}
+$("stop").onclick = () => consumer("stop");
+$("start").onclick = () => consumer("start");
+
+// ── Publicar a mano ─────────────────────────────────────────────────────────
+const T = () => nowIso();
+const TEMPLATES = {
+  streak_broken: () => ({ eventType:"streak_broken", userId:"demo-ana", groupId:"demo-grupo", timestamp:T() }),
+  challenge_ended: () => ({ eventType:"challenge_ended", groupId:"demo-grupo", challengeId:"demo-desafio", timestamp:T() }),
+  ranking_changed: () => ({ eventType:"ranking_changed", groupId:"demo-grupo",
+      previousRanking:[{userId:"demo-ana",rank:1},{userId:"demo-beto",rank:2}],
+      newRanking:[{userId:"demo-beto",rank:1},{userId:"demo-ana",rank:2}], timestamp:T() }),
+  challenge_started: () => ({ eventType:"challenge_started", groupId:"demo-grupo", challengeId:"demo-desafio", timestamp:T() }),
+  member_joined: () => ({ eventType:"member_joined", groupId:"demo-grupo", userId:"demo-beto", timestamp:T() }),
+  streak_milestone: () => ({ eventType:"streak_milestone", userId:"demo-ana", streakDays:7, timestamp:T() }),
+  streak_at_risk: () => ({ eventType:"streak_at_risk", userId:"demo-ana", streakDays:5, timestamp:T() }),
+};
+for (const q of Object.keys(TEMPLATES)) $("queue").add(new Option(q + " · " + nameOf(q), q));
+const loadTpl = () => { $("payload").value = JSON.stringify(TEMPLATES[$("queue").value](), null, 2); };
+$("queue").onchange = loadTpl; $("tpl").onclick = loadTpl;
+$("bad").onclick = () => { $("payload").value = "esto no es json"; };
 $("publish").onclick = async () => {
-  const r = $("result");
   try {
-    const out = await api("/api/publish", post({ queue: $("queue").value, payload: $("payload").value }));
-    r.className = out.routed ? "ok" : "bad";
-    r.textContent = out.routed ? "Publicado en " + $("queue").value + "." : "El broker no pudo enrutar el mensaje.";
-    setTimeout(refreshQueues, 600);
-  } catch (e) { r.className = "bad"; r.textContent = e.message; }
+    const out = await api("/api/publish", post({ queue:$("queue").value, payload:$("payload").value }));
+    $("pubres").textContent = out.routed ? "Publicado." : "El broker no pudo enrutarlo.";
+    if (out.routed) manual.push({ ts: nowIso(), kind:"manual", event:$("queue").value });
+    refreshActivity();
+  } catch (e) { $("pubres").textContent = e.message; }
 };
-
 $("peekBtn").onclick = async () => {
-  try {
-    const msgs = await api("/api/peek?queue=" + $("queue").value);
-    $("peek").textContent = msgs.length ? msgs.join("\n\n") : "(la cola está vacía)";
-  } catch (e) { $("peek").textContent = e.message; }
+  const pre = $("peek"); pre.style.display = "block";
+  try { const m = await api("/api/peek?queue=" + $("queue").value); pre.textContent = m.length ? m.join("\n\n") : "(la cola está vacía: el consumidor ya los procesó)"; }
+  catch (e) { pre.textContent = e.message; }
 };
 
-async function refreshContainers() {
-  try {
-    const names = await api("/api/containers"), sel = $("container"), cur = sel.value;
-    sel.replaceChildren(new Option("— elegir —", ""));
-    names.forEach(n => sel.add(new Option(n, n)));
-    sel.value = names.includes(cur) ? cur : (names.find(n => /notif|eventos/.test(n)) || "");
-  } catch (e) { /* docker no disponible */ }
-}
+// ── Logs crudos ─────────────────────────────────────────────────────────────
 async function refreshLogs() {
-  const name = $("container").value; if (!name) return;
-  try {
-    const out = await api("/api/logs?name=" + encodeURIComponent(name));
-    const pre = $("logs"), atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
-    pre.textContent = out.logs || "(sin logs)";
-    if (atBottom) pre.scrollTop = pre.scrollHeight;
-  } catch (e) { $("logs").textContent = e.message; }
+  try { $("logs").textContent = (await api("/api/logs?name=" + $("logsel").value)).logs || "(sin logs)"; }
+  catch (e) { $("logs").textContent = e.message; }
 }
-$("logsBtn").onclick = refreshLogs;
-$("container").onchange = refreshLogs;
+$("logsBtn").onclick = refreshLogs; $("logsel").onchange = refreshLogs;
 
-loadTemplate(); refreshQueues(); refreshContainers();
+// ── Arranque ────────────────────────────────────────────────────────────────
+renderSteps(); loadTpl(); renderEmptyFeed();
+refreshStatus(); refreshQueues(); refreshActivity();
 setInterval(refreshQueues, 2000);
-setInterval(() => { if ($("auto").checked) refreshLogs(); }, 2000);
-setInterval(refreshContainers, 10000);
+setInterval(refreshActivity, 2000);
+setInterval(refreshStatus, 4000);
 </script>
 </body>
 </html>
